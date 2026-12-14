@@ -1,0 +1,306 @@
+You have two ways to execute this Jenkins practical:
+
+1. **Freestyle Project** – configure Jenkins using its graphical interface.
+2. **Pipeline Project (Jenkinsfile)** – write a pipeline script and let Jenkins execute it.
+
+Your instructions include both methods. I'll show you how to execute each one.
+
+# **Part A: Configure Jenkins tools**
+
+First, make sure Jenkins knows where Java and Maven are installed.
+
+## **Step 1: Open Jenkins**
+
+Open your browser:
+
+```
+http://localhost:8080
+```
+
+Log in and navigate to:
+
+**Manage Jenkins → Tools**
+
+## **Step 2: Configure JDK**
+
+Find **JDK installations**.
+
+Click Add JDK.
+
+Enter:
+
+| Field     | Value                          |
+| --------- | ------------------------------ |
+| Name      | `JDK17`                        |
+| JAVA_HOME | Your Java 17 installation path |
+
+For Windows, it might look like:
+
+```
+C:\Program Files\Java\jdk-17
+```
+
+Check your actual installation path using PowerShell:
+
+```
+java -version
+echo $env:JAVA_HOME
+```
+
+If Java is already available to the Jenkins agent, you can use that installation rather than installing another JDK.
+
+## **Step 3: Configure Maven**
+
+Find **Maven installations**.
+
+Click Add Maven.
+
+Enter:
+
+| Field                 | Value             |
+| --------------------- | ----------------- |
+| Name                  | `Maven-3`         |
+| Install automatically | Check this option |
+
+Alternatively, provide your existing Maven installation path.
+
+Click **Save**.
+
+[Jenkins - Maven Setup - Tpoint Tech](https://images.openai.com/static-rsc-4/MYKaLSdcP2Mrx6cAVn13OfEp6RCcEIZJtEaBQPkOGcbiU0cUjf2bzqKsCee0mdgvTDLHUNSpaOH9FVgw6iDBX1302ftpaWe90VmoIpWhvSJy7RqANtlnT0SR8x-SVwQHoyA246HKSMp1Cp0gI6ABshWrOo-9YbIbMOZeaFCJTxE?purpose=inline)
+
+[tpointtech.com](https://www.tpointtech.com/jenkins-maven-setup?utm_source=chatgpt.com)
+
+# **Part B: Execute the Freestyle Project**
+
+If you are doing the practical using the GUI:
+
+1. Go to Jenkins Dashboard.
+2. Click **New Item**.
+3. Enter `Program8-Jenkins-Maven`.
+4. Select **Freestyle project**.
+5. Click OK.
+6. Under Source Code Management, select Git.
+7. Enter your GitHub repository URL.
+8. Set Branch Specifier to `*/main`.
+9. Under Build Steps, select **Invoke top-level Maven targets**.
+10. Select Maven installation `Maven-3`.
+11. Enter:
+
+```
+clean test package
+```
+
+12. Under Post-build Actions, select Archive the artifacts.
+13. Enter:
+
+```
+target/*.jar
+```
+
+14. Click Save.
+15. Click **Build Now**.
+
+This executes your Maven build without needing a Jenkinsfile.
+
+# **Part C: Execute the Jenkinsfile Pipeline**
+
+This is the second method in your practical. Here, you write the pipeline script instead of configuring individual build steps through the GUI.
+
+## **Step 1: Create a Jenkinsfile**
+
+Open your Java Maven project in VS Code.
+
+Your project should look like this:
+
+```
+jenkins-maven-demo/
+│
+├── pom.xml
+├── Jenkinsfile
+│
+└── src/
+    ├── main/
+    │   └── java/
+    │       └── com/example/App.java
+    │
+    └── test/
+        └── java/
+            └── com/example/AppTest.java
+```
+
+Create a new file named exactly:
+
+```
+Jenkinsfile
+```
+
+No `.txt` or `.groovy` extension.
+
+## **Step 2: Paste this Pipeline code**
+
+```
+
+pipeline {
+    agent any
+
+    tools {
+        jdk 'JDK17'
+        maven 'Maven-3'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build and Test') {
+            steps {
+                sh 'mvn clean test package'
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                archiveArtifacts artifacts: 'target/*.jar',
+                                 fingerprint: true
+            }
+        }
+    }
+}
+
+```
+
+**Important for Windows users:** If your Jenkins agent runs on Windows, replace:
+
+```
+sh 'mvn clean test package'
+```
+
+with:
+
+```
+bat 'mvn clean test package'
+```
+
+The `sh` command is for Linux agents, while `bat` is for Windows agents.
+
+## **Step 3: Push Jenkinsfile to GitHub**
+
+Open the VS Code terminal inside your project directory.
+
+Execute these commands:
+
+```
+git add .
+git commit -m "Add Jenkins pipeline"
+git push origin main
+```
+
+Now your GitHub repository contains the Jenkinsfile.
+
+## **Step 4: Create a Pipeline Job in Jenkins**
+
+Go back to Jenkins Dashboard.
+
+1. Click **New Item**.
+2. Enter the name:
+
+```
+Program8-Jenkins-Pipeline
+```
+
+3. Select **Pipeline** (not Freestyle project).
+4. Click OK.
+
+[Jenkins Integration | Bitwarden](https://images.openai.com/static-rsc-4/QCfV_7R-n1t_YNj4QCP0FZRzxGPfSUdRWUwGXCd1fuOzkp0a7-GJrBI0i9D-RT9PGcJkDUJY-E7T8tDhs5CTHr0xIyse_MNLQQVbA_ZAsCutc-TXvODGi7lEgK_jRcwLdjHSYImEkeKXgDuM8Yj8LIs9iAxuzRqgkixwfBoAnpQ?purpose=inline)
+
+[bitwarden.com](https://bitwarden.com/help/jenkins-integration/?utm_source=chatgpt.com)
+
+## **Step 5: Connect Pipeline to GitHub**
+
+Scroll down to the **Pipeline** section.
+
+Configure these options:
+
+| Field            | Value                      |
+| ---------------- | -------------------------- |
+| Definition       | Pipeline script from SCM   |
+| SCM              | Git                        |
+| Repository URL   | Your GitHub repository URL |
+| Branch Specifier | `*/main`                   |
+| Script Path      | `Jenkinsfile`              |
+
+For example:
+
+```
+https://github.com/your-username/jenkins-maven-demo.git
+```
+
+[Automating CI/CD and GitOps with Jenkins | Red Hat Developer](https://images.openai.com/static-rsc-4/lU-0yvE9HzmaecjS7O9rsdprO75XuvLP086BU9U6CsVHFEYM9ymVLTul8ce9yIQlINiGg6UwK_vcTrZo3WqIaUV_13b2KCGZcaLNvkejq3GY-m9_HzdB8rTjuG_a3OBGjFo214EZgCEvpjAsTAtXRbbWFIKR-9vMikd64hHJ-l8?purpose=inline)
+
+[developers.redhat.com](https://developers.redhat.com/articles/2022/01/13/developers-guide-cicd-and-gitops-jenkins-pipelines?utm_source=chatgpt.com)
+
+Click **Save**.
+
+## **Step 6: Execute the Pipeline**
+
+Now:
+
+1. Open `Program8-Jenkins-Pipeline`.
+2. Click **Build Now**.
+3. Click the latest build number.
+4. Open **Console Output**.
+
+You should see Jenkins executing these stages:
+
+**Jenkins Pipeline execution**
+
+1. **Checkout**
+
+   Expected
+
+   Jenkins downloads your GitHub repository.
+2. **Build and Test**
+
+   Expected
+
+   Maven compiles Java code and runs JUnit tests.
+3. **Archive**
+
+   Expected
+
+   Jenkins saves the generated JAR file.
+
+**Finished: SUCCESS**
+
+You can also see these stages in the Jenkins **Stage View** if that view is available.
+
+## **Step 7: Verify your JAR file**
+
+Open the latest successful build.
+
+Look for **Artifacts**.
+
+You should find something similar to:
+
+```
+jenkins-maven-demo-1.0-SNAPSHOT.jar
+```
+
+This confirms that Maven successfully packaged your Java application.
+
+## **Difference between the two methods**
+
+| Freestyle                       | Pipeline                                  |
+| ------------------------------- | ----------------------------------------- |
+| GUI-based configuration         | Jenkinsfile-based configuration           |
+| Build steps configured manually | Build stages written in code              |
+| Easier for beginners            | Better for automation                     |
+| Configuration stored in Jenkins | Pipeline can be version-controlled in Git |
+
+**My recommendation:** For your Program 8 practical, first complete the Freestyle project (Part B), verify `BUILD SUCCESS`, and then try the Pipeline method (Part C).
+
+If you encounter an error, share your Jenkins Console Output and I can help you troubleshoot it.
